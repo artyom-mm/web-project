@@ -1,0 +1,52 @@
+import json
+from pathlib import Path
+from threading import Lock
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+SUGGESTIONS_FILE = Path(__file__).with_name("suggestions.json")
+suggestions_lock = Lock()
+
+app = FastAPI(title="Welcome")
+app.mount("/static", StaticFiles(directory=BASE_DIR / "frontend"), name="static")
+
+
+class SuggestionInput(BaseModel):
+    model_config = {"str_strip_whitespace": True}
+
+    name: str = Field(min_length=1, max_length=100)
+    suggestion: str = Field(min_length=1, max_length=2000)
+
+
+class Suggestion(SuggestionInput):
+    pass
+
+
+@app.get("/", include_in_schema=False)
+def home() -> FileResponse:
+    return FileResponse(BASE_DIR / "frontend" / "index.html")
+
+
+@app.get("/api/suggestions", response_model=list[Suggestion])
+def list_suggestions() -> list[Suggestion]:
+    with suggestions_lock:
+        with SUGGESTIONS_FILE.open(encoding="utf-8") as file:
+            data = json.load(file)
+    return [Suggestion.model_validate(item) for item in data]
+
+
+@app.post("/api/suggestions", response_model=Suggestion, status_code=201)
+def create_suggestion(submission: SuggestionInput) -> Suggestion:
+    suggestion = Suggestion(**submission.model_dump())
+    with suggestions_lock:
+        with SUGGESTIONS_FILE.open(encoding="utf-8") as file:
+            data = json.load(file)
+        data.append(suggestion.model_dump())
+        with SUGGESTIONS_FILE.open("w", encoding="utf-8") as file:
+            json.dump(data, file, ensure_ascii=False, indent=2)
+            file.write("\n")
+    return suggestion
