@@ -1,32 +1,50 @@
 :root {
   color-scheme: light;
+  --page-bg: #f4f6fb;
+  --text: #202938;
+  --muted-text: #596579;
+  --surface: #fff;
+  --border: #e1e6ef;
+  --field-bg: #fff;
   font-family: system-ui, sans-serif;
-  color: #202938;
-  background: #f4f6fb;
+  color: var(--text);
+  background: var(--page-bg);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page-bg: #111827;
+  --text: #e5e7eb;
+  --muted-text: #b6c0cf;
+  --surface: #1f2937;
+  --border: #3b4759;
+  --field-bg: #111827;
 }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
 main { width: min(720px, calc(100% - 32px)); margin: 56px auto; }
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 section {
   margin-top: 24px;
   padding: 28px;
-  border: 1px solid #e1e6ef;
+  border: 1px solid var(--border);
   border-radius: 16px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 8px 24px #2029380a;
 }
 h1, h2 { margin-top: 0; }
 h1 { font-size: clamp(2rem, 6vw, 3rem); }
-p { line-height: 1.6; color: #596579; }
+p { line-height: 1.6; color: var(--muted-text); }
 form { display: grid; gap: 16px; }
 label { display: grid; gap: 7px; font-weight: 600; }
 input, textarea, button {
   font: inherit;
   padding: 11px 12px;
-  border: 1px solid #cbd3df;
+  border: 1px solid var(--border);
   border-radius: 8px;
 }
+input, textarea { color: var(--text); background: var(--field-bg); }
 textarea { min-height: 120px; resize: vertical; }
 button {
   justify-self: start;
@@ -35,12 +53,20 @@ button {
   color: white;
   cursor: pointer;
 }
+.theme-toggle {
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
 button:disabled { opacity: 0.65; cursor: wait; }
 #status { min-height: 1.5em; margin-bottom: 0; }
 #suggestions { display: grid; gap: 12px; }
-.suggestion { padding-top: 12px; border-top: 1px solid #e1e6ef; }
+.suggestion { padding-top: 12px; border-top: 1px solid var(--border); }
 .suggestion p { margin: 6px 0 0; white-space: pre-wrap; }
 @media (max-width: 520px) {
   main { margin: 28px auto; }
   section { padding: 22px; }
+  .page-header { gap: 8px; }
+  .theme-toggle { padding: 9px; }
 }

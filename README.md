@@ -10,7 +10,7 @@ From the project directory, start the app with:
 docker compose up --build
 ```
 
-Open [http://localhost:8000](http://localhost:8000). Stop it with `Ctrl+C`, or run `docker compose down`.
+Open [http://localhost:8000](http://localhost:8000). Backend Python changes restart the app automatically. Frontend changes are served from your local files; refresh the browser to see them. Stop it with `Ctrl+C`, or run `docker compose down`.
 
 ## Run locally
 
