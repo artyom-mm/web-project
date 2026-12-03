@@ -1,6 +1,6 @@
 # Welcome and Suggestions
 
-A small FastAPI app with a welcome page and a suggestion form. Submitted suggestions are stored in `backend/suggestions.json` and shown on the page.
+A small FastAPI app with a welcome page and a suggestion form. Submitted suggestions are stored in `data/suggestions.json` and shown on the page.
 
 ## Run with Docker
 

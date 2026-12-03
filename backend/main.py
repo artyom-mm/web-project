@@ -8,7 +8,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SUGGESTIONS_FILE = Path(__file__).with_name("suggestions.json")
+SUGGESTIONS_FILE = BASE_DIR / "data" / "suggestions.json"
+SUGGESTIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
+if not SUGGESTIONS_FILE.exists():
+    SUGGESTIONS_FILE.write_text("[]\n", encoding="utf-8")
 suggestions_lock = Lock()
 
 app = FastAPI(title="Welcome")
