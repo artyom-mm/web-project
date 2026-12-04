@@ -1,6 +1,9 @@
+import asyncio
 import json
 from pathlib import Path
 from threading import Lock
+
+import backend.libs.sbxPromise as Promise
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
@@ -28,16 +31,20 @@ class SuggestionInput(BaseModel):
 class Suggestion(SuggestionInput):
     pass
 
-class Test(BaseModel):
-    name: str
-    suggestion: str
-    def __init__(self, name: str, suggestion: str):
-        self.name = name
-        self.suggestion = suggestion
 
 @app.get("/", include_in_schema=False)
 def home() -> FileResponse:
     return FileResponse(BASE_DIR / "frontend" / "index.html")
+
+@app.post("/api/promise")
+async def create_promise() -> dict:
+    async def async_task() -> str:
+        await Promise._resolve(asyncio.sleep(1))
+        return "Promise resolved!"
+
+    promise = Promise.Promise(async_task)
+    result = await promise.execute()
+    return {"message": result}
 
 
 @app.get("/api/suggestions", response_model=list[Suggestion])
