@@ -22,4 +22,5 @@ uvicorn backend.main:app --reload
 ```
 
 Then open [http://localhost:8000](http://localhost:8000).
+
 For docs, open http://localhost:8000/docs/
