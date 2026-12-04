@@ -28,6 +28,12 @@ class SuggestionInput(BaseModel):
 class Suggestion(SuggestionInput):
     pass
 
+class Test(BaseModel):
+    name: str
+    suggestion: str
+    def __init__(self, name: str, suggestion: str):
+        self.name = name
+        self.suggestion = suggestion
 
 @app.get("/", include_in_schema=False)
 def home() -> FileResponse:
