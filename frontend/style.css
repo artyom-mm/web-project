@@ -58,7 +58,7 @@ button {
   justify-self: start;
   border: 0;
   background: var(--submit-bg);
-  color: white;
+  color: var(--submit-txt);
   cursor: pointer;
 }
 .theme-toggle {
@@ -71,6 +71,13 @@ button {
 .theme-toggle:active {
   box-shadow: 0 2px 0 var(--border-dark);
   transform: translateY(6px);
+}
+.cat-site {
+  /* flex: 0 0 auto; */
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 0 var(--border-dark);
 }
 .suggestion-submit {
   background: var(--submit-bg);

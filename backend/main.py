@@ -19,6 +19,7 @@ suggestions_lock = Lock()
 
 app = FastAPI(title="Welcome")
 app.mount("/static", StaticFiles(directory=BASE_DIR / "frontend"), name="static")
+app.mount("/assets", StaticFiles(directory=BASE_DIR / "assets"), name="assets")
 
 
 class SuggestionInput(BaseModel):

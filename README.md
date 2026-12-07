@@ -12,6 +12,8 @@ docker compose up --build
 
 Open [http://localhost:8000](http://localhost:8000). Backend Python changes restart the app automatically. Frontend changes are served from your local files; refresh the browser to see them. Stop it with `Ctrl+C`, or run `docker compose down`.
 
+The spinning Maxwell viewer is available at `/static/spinningcat.html` and is linked from the home page.
+
 ## Run locally
 
 ```sh

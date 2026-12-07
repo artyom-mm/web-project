@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spinning Maxwell</title>
+    <link rel="stylesheet" href="cat.css">
+</head>
+<body>
+    <main>
+        <h1>Spinning Maxwell</h1>
+        <a class="back-link" href="/">Back to main page</a>
+        <div id="viewer" aria-label="3D model viewer"></div>
+        <p id="status" role="status">Loading model...</p>
+        <div class="controls">
+            <label for="speed">Spin speed <output id="speed-value">1.0x</output>
+                <input id="speed" type="range" min="-3" max="3" step="0.1" value="1">
+            </label>
+            <button id="music" type="button">Play theme</button>
+            <label for="volume">Volume
+                <input id="volume" type="range" min="0" max="1" step="0.05" value="0.6">
+            </label>
+            <label for="pitch-sync">
+                <input id="pitch-sync" type="checkbox">
+                Pitch music with rotation speed
+            </label>
+        </div>
+        <audio id="theme" loop preload="metadata"
+            src="/assets/MaxwellTheCat/sounds/maxwelltheme.mp3">you cant listen to peak :wilted_rose:</audio>
+    </main>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+            }
+        }
+    </script>
+    <script type="module" src="cathandler.js"></script>
+</body>
+</html>

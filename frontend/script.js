@@ -2,6 +2,11 @@ const form = document.querySelector("#suggestion-form");
 const status = document.querySelector("#status");
 const suggestionsList = document.querySelector("#suggestions");
 const themeToggle = document.querySelector("#theme-toggle");
+const catPageButton = document.querySelector("#cat-page-button");
+
+catPageButton.addEventListener("click", () => {
+  window.location.href = "/static/spinningcat.html";
+});
 
 themeToggle.addEventListener("click", () => {
   const isDark = document.documentElement.dataset.theme !== "dark";
