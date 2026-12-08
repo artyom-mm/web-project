@@ -8,8 +8,7 @@ import string
 from collections.abc import Callable
 from threading import Lock
 from time import monotonic
-
-import backend.libs.sbxPromise as Promise
+#import subprocess
 
 from dotenv import dotenv_values, set_key
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -18,6 +17,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.sessions import SessionMiddleware
 
+if __name__ == "__main__":
+    raise RuntimeError("This module is not intended to be run directly. Use initSite.sh or a WSGI server like uvicorn or gunicorn.")
+
+# Custom libraries
+import backend.libs.sbxPromise as Promise
+
+# Constants and configuration
 BASE_DIR = Path(__file__).resolve().parent.parent
 ENV_FILE = Path(os.environ.get("APP_ENV_FILE") or BASE_DIR / ".env")
 
@@ -30,7 +36,7 @@ def load_or_create_setting(key: str, generate: Callable[[], str]) -> str:
         set_key(str(ENV_FILE), key, value, quote_mode="never")
     return value
 
-
+# Load or create settings
 PASSCODE = load_or_create_setting(
     "APP_PASSCODE",
     lambda: "".join(secrets.choice(string.ascii_letters) for _ in range(8)),
@@ -54,6 +60,7 @@ chat_messages_lock = Lock()
 login_lock = Lock()
 login_failures: dict[str, tuple[int, float]] = {}
 
+# FastAPI app and middleware
 app = FastAPI(title="Welcome")
 app.add_middleware(
     SessionMiddleware,
@@ -65,6 +72,7 @@ app.add_middleware(
 app.mount("/static", StaticFiles(directory=BASE_DIR / "frontend"), name="static")
 app.mount("/assets", StaticFiles(directory=BASE_DIR / "assets"), name="assets")
 
+# Classes
 
 class SuggestionInput(BaseModel):
     model_config = {"str_strip_whitespace": True}
@@ -101,7 +109,7 @@ def get_current_username(request: Request) -> str:
         raise HTTPException(status_code=401, detail="Log in to continue.")
     return username
 
-
+# API Routes and Endpoints
 @app.get("/", include_in_schema=False)
 def home() -> FileResponse:
     return FileResponse(BASE_DIR / "frontend" / "index.html")
@@ -202,3 +210,4 @@ def create_suggestion(
             json.dump(data, file, ensure_ascii=False, indent=2)
             file.write("\n")
     return suggestion
+    
