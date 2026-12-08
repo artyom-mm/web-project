@@ -98,6 +98,21 @@ button:disabled { opacity: 0.65; cursor: wait; }
 #suggestions { display: grid; gap: 12px; }
 .suggestion { padding-top: 12px; border-top: 1px solid var(--border); }
 .suggestion p { margin: 6px 0 0; white-space: pre-wrap; }
+.chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 240px;
+  margin-bottom: 16px;
+  padding: 12px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--field-bg);
+}
+.chat-messages p { margin: 0; }
+.chat-message { overflow-wrap: anywhere; }
+.chat-form textarea { min-height: 72px; }
 @media (max-width: 520px) {
   main { margin: 28px auto; }
   section { padding: 22px; }

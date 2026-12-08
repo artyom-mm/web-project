@@ -60,10 +60,23 @@ canvas {
     padding: 14px;
 }
 
+.skin-picker {
+    margin: 0 auto 12px;
+}
+
 label {
     align-items: center;
     display: inline-flex;
     gap: 8px;
+}
+
+select {
+    background: #171a22;
+    border: 1px solid #444b5a;
+    border-radius: 6px;
+    color: #edf2ff;
+    font: inherit;
+    padding: 8px 10px;
 }
 
 input[type="range"] {

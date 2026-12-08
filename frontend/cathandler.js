@@ -9,6 +9,22 @@ const musicButton = document.querySelector("#music");
 const volume = document.querySelector("#volume");
 const pitchSync = document.querySelector("#pitch-sync");
 const theme = document.querySelector("#theme");
+const skinSelector = document.querySelector("#skin");
+
+const skins = {
+    maxwell: {
+        model: "/assets/MaxwellTheCat/source/%5Betkjdoiqwhuiorhvuier.fbx",
+        texture: "/assets/MaxwellTheCat/textures/dingus_nowhiskers.jpg",
+        theme: "/assets/MaxwellTheCat/sounds/maxwelltheme.mp3",
+        name: "Maxwell",
+    },
+    oiia: {
+        model: "/assets/oiiacat/source/OiiaioooooiaiFin.fbx",
+        texture: "/assets/oiiacat/textures/Muchkin2_BaseColor.png",
+        theme: "/assets/oiiacat/sounds/maxwelltheme.mp3",
+        name: "Oiia cat",
+    },
+};
 
 function updateAudioSpeed() {
     const rotationSpeed = Number(speed.value);
@@ -34,9 +50,7 @@ scene.add(keyLight);
 
 const cat = new THREE.Group();
 scene.add(cat);
-
-const modelUrl = "/assets/MaxwellTheCat/source/%5Betkjdoiqwhuiorhvuier.fbx";
-const textureUrl = "/assets/MaxwellTheCat/textures/dingus_nowhiskers.jpg";
+let currentTexture;
 
 function wait(milliseconds) {
     return new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -69,11 +83,17 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
-async function loadCat() {
-    status.textContent = "Loading cat model...";
+async function loadCat(skinKey) {
+    const skin = skins[skinKey];
+    status.textContent = `Loading ${skin.name}...`;
+    skinSelector.disabled = true;
+    const fbxManager = new THREE.LoadingManager();
+    fbxManager.setURLModifier((url) =>
+        url.toLowerCase().startsWith("file:") ? skin.texture : url
+    );
     const [texture, model] = await Promise.all([
-        loadWithRetries(new THREE.TextureLoader(), textureUrl, "cat texture"),
-        loadWithRetries(new FBXLoader(), modelUrl, "3D model"),
+        loadWithRetries(new THREE.TextureLoader(), skin.texture, `${skin.name} texture`),
+        loadWithRetries(new FBXLoader(fbxManager), skin.model, `${skin.name} model`),
     ]);
     texture.colorSpace = THREE.SRGBColorSpace;
 
@@ -97,13 +117,36 @@ async function loadCat() {
         -center.y * model.scale.y,
         -center.z * model.scale.z,
     );
+    cat.traverse((part) => {
+        if (!part.isMesh) return;
+        part.geometry.dispose();
+        const materials = Array.isArray(part.material) ? part.material : [part.material];
+        materials.forEach((material) => material.dispose());
+    });
+    cat.clear();
+    currentTexture?.dispose();
+    currentTexture = texture;
     cat.add(model);
-    status.textContent = "Maxwell is ready.";
+    theme.pause();
+    theme.src = skin.theme;
+    theme.load();
+    updateAudioSpeed();
+    musicButton.textContent = "Play theme";
+    status.textContent = `${skin.name} is ready.`;
+    skinSelector.disabled = false;
 }
 
-loadCat().catch((error) => {
-    status.textContent = `${error.message} Refresh to try again.`;
-});
+async function selectSkin() {
+    try {
+        await loadCat(skinSelector.value);
+    } catch (error) {
+        status.textContent = `${error.message} Choose a skin or refresh to try again.`;
+        skinSelector.disabled = false;
+    }
+}
+
+skinSelector.addEventListener("change", selectSkin);
+selectSkin();
 
 speed.addEventListener("input", () => {
     speedValue.value = `${Number(speed.value).toFixed(1)}x`;

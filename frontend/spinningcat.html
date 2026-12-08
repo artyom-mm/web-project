@@ -3,14 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Spinning Maxwell</title>
+    <title>Spinning Cat</title>
     <link rel="icon" type="image/svg+xml" href="/assets/maxwell.svg">
     <link rel="stylesheet" href="cat.css">
 </head>
 <body>
     <main>
-        <h1>Spinning Maxwell</h1>
+        <h1>Spinning Cat</h1>
         <a class="back-link" href="/">Back to main page</a>
+        <div class="skin-picker">
+            <label for="skin">Cat skin
+                <select id="skin">
+                    <option value="maxwell">Maxwell</option>
+                    <option value="oiia">Oiia cat</option>
+                </select>
+            </label>
+        </div>
         <div id="viewer" aria-label="3D model viewer"></div>
         <p id="status" role="status">Loading model...</p>
         <div class="controls">
