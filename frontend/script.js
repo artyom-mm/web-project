@@ -6,9 +6,165 @@ const chatStatus = document.querySelector("#chat-status");
 const chatMessages = document.querySelector("#chat-messages");
 const themeToggle = document.querySelector("#theme-toggle");
 const catPageButton = document.querySelector("#cat-page-button");
+const musicForm = document.querySelector("#music-form");
+const musicStatus = document.querySelector("#music-status");
+const youtubePlayer = document.querySelector("#youtube-player");
+const loginPanel = document.querySelector("#login-panel");
+const loginForm = document.querySelector("#login-form");
+const loginStatus = document.querySelector("#login-status");
+const loginPasscode = document.querySelector("#login-passcode");
+const togglePasscode = document.querySelector("#toggle-passcode");
+const appContent = document.querySelector("#app-content");
+const currentUser = document.querySelector("#current-user");
+const logoutButton = document.querySelector("#logout-button");
+const loginButton = loginForm.querySelector("button");
+let currentUsername = null;
+loginButton.disabled = true;
 
 catPageButton.addEventListener("click", () => {
   window.location.href = "/static/spinningcat.html";
+});
+
+function showLogin(message = "") {
+  currentUsername = null;
+  appContent.hidden = true;
+  loginPanel.hidden = false;
+  loginStatus.textContent = message;
+  setPasscodeVisibility(false);
+  youtubePlayer.removeAttribute("src");
+  youtubePlayer.hidden = true;
+}
+
+function setPasscodeVisibility(visible) {
+  loginPasscode.type = visible ? "text" : "password";
+  togglePasscode.textContent = visible ? "Hide password" : "Show password";
+  togglePasscode.setAttribute("aria-pressed", String(visible));
+}
+
+togglePasscode.addEventListener("click", () => {
+  setPasscodeVisibility(loginPasscode.type === "password");
+});
+
+function showAuthenticatedUser(username) {
+  currentUsername = username;
+  currentUser.textContent = username;
+  loginPanel.hidden = true;
+  appContent.hidden = false;
+  loginStatus.textContent = "";
+  loadSuggestions().catch(() => {
+    suggestionsList.textContent = "Suggestions could not be loaded.";
+  });
+  loadChatMessages().catch(() => {
+    chatMessages.textContent = "Chat messages could not be loaded.";
+  });
+}
+
+function handleUnauthorized(response) {
+  if (response.status !== 401) return;
+  showLogin("Your session expired. Please log in again.");
+  throw new Error("Your session expired. Please log in again.");
+}
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  loginButton.disabled = true;
+  loginStatus.textContent = "";
+
+  try {
+    const response = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: loginForm.elements.username.value,
+        passcode: loginForm.elements.passcode.value
+      })
+    });
+    if (response.status === 401) throw new Error("Incorrect username or passcode.");
+    if (response.status === 429) throw new Error("Too many attempts. Try again in 15 minutes.");
+    if (!response.ok) throw new Error("Could not log in.");
+    const session = await response.json();
+    loginForm.reset();
+    setPasscodeVisibility(false);
+    showAuthenticatedUser(session.username);
+  } catch (error) {
+    loginStatus.textContent = error.message;
+  } finally {
+    loginButton.disabled = false;
+  }
+});
+
+logoutButton.addEventListener("click", async () => {
+  try {
+    const response = await fetch("/api/logout", { method: "POST" });
+    if (!response.ok) throw new Error("Could not log out.");
+    loginForm.reset();
+    showLogin();
+  } catch (error) {
+    status.textContent = error.message;
+  }
+});
+
+async function restoreSession() {
+  try {
+    const response = await fetch("/api/session");
+    if (!response.ok) throw new Error("Could not check the login session.");
+    const session = await response.json();
+    if (session.username) showAuthenticatedUser(session.username);
+    else showLogin();
+  } catch {
+    showLogin("Could not check the login session. Refresh the page to try again.");
+  } finally {
+    loginButton.disabled = false;
+  }
+}
+
+restoreSession();
+
+function getYouTubeVideoId(value) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+
+  const allowedHosts = new Set([
+    "youtube.com",
+    "www.youtube.com",
+    "m.youtube.com",
+    "music.youtube.com",
+    "youtu.be",
+    "www.youtu.be"
+  ]);
+  if (!["http:", "https:"].includes(url.protocol) || !allowedHosts.has(url.hostname)) {
+    return null;
+  }
+
+  let videoId;
+  if (url.hostname.endsWith("youtu.be")) {
+    videoId = url.pathname.split("/").filter(Boolean)[0];
+  } else if (url.pathname === "/watch") {
+    videoId = url.searchParams.get("v");
+  } else {
+    videoId = url.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1];
+  }
+
+  return videoId && /^[\w-]{11}$/.test(videoId) ? videoId : null;
+}
+
+musicForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const videoId = getYouTubeVideoId(musicForm.elements.videoUrl.value.trim());
+  if (!videoId) {
+    youtubePlayer.removeAttribute("src");
+    youtubePlayer.hidden = true;
+    musicStatus.textContent = "Enter a valid YouTube video link.";
+    return;
+  }
+
+  youtubePlayer.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`;
+  youtubePlayer.hidden = false;
+  musicStatus.textContent = "Video loaded. Playback availability depends on YouTube and the video owner.";
 });
 
 themeToggle.addEventListener("click", () => {
@@ -39,13 +195,10 @@ function renderSuggestions(suggestions) {
 
 async function loadSuggestions() {
   const response = await fetch("/api/suggestions");
+  handleUnauthorized(response);
   if (!response.ok) throw new Error("Could not load suggestions.");
   renderSuggestions(await response.json());
 }
-
-loadSuggestions().catch(() => {
-  suggestionsList.textContent = "Suggestions could not be loaded.";
-});
 
 function renderChatMessages(messages) {
   const wasAtBottom =
@@ -70,14 +223,13 @@ function renderChatMessages(messages) {
 
 async function loadChatMessages() {
   const response = await fetch("/api/chat");
+  handleUnauthorized(response);
   if (!response.ok) throw new Error("Could not load chat messages.");
   renderChatMessages(await response.json());
 }
 
-loadChatMessages().catch(() => {
-  chatMessages.textContent = "Chat messages could not be loaded.";
-});
 window.setInterval(() => {
+  if (!currentUsername) return;
   loadChatMessages().catch(() => {
     chatStatus.textContent = "Could not refresh chat messages.";
   });
@@ -85,24 +237,18 @@ window.setInterval(() => {
 
 chatForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const name = form.elements.name.value.trim();
   const messageField = chatForm.elements.message;
   const button = chatForm.querySelector("button");
   chatStatus.textContent = "";
-
-  if (!name) {
-    chatStatus.textContent = "Enter your name in the suggestion form before chatting.";
-    form.elements.name.focus();
-    return;
-  }
 
   button.disabled = true;
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, message: messageField.value })
+      body: JSON.stringify({ message: messageField.value })
     });
+    handleUnauthorized(response);
     if (!response.ok) throw new Error("Could not send your message.");
     messageField.value = "";
     await loadChatMessages();
@@ -124,10 +270,10 @@ form.addEventListener("submit", async (event) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        name: form.elements.name.value,
         suggestion: form.elements.suggestion.value
       })
     });
+    handleUnauthorized(response);
     if (!response.ok) throw new Error("Could not submit your suggestion.");
     const savedSuggestion = await response.json();
     form.reset();

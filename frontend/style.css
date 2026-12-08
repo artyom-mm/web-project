@@ -32,7 +32,9 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 main { width: min(720px, calc(100% - 32px)); margin: 56px auto; }
+.theme-control { display: flex; justify-content: flex-end; margin-bottom: 16px; }
 .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.account-controls { display: flex; gap: 12px; }
 section {
   margin-top: 24px;
   padding: 28px;
@@ -53,6 +55,14 @@ input, textarea, button {
   border-radius: 8px;
 }
 input, textarea { color: var(--text); background: var(--field-bg); }
+.password-control { display: flex; gap: 8px; }
+.password-control input { flex: 1; min-width: 0; }
+.password-toggle {
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
 textarea { min-height: 120px; resize: vertical; }
 button {
   justify-self: start;
@@ -113,9 +123,20 @@ button:disabled { opacity: 0.65; cursor: wait; }
 .chat-messages p { margin: 0; }
 .chat-message { overflow-wrap: anywhere; }
 .chat-form textarea { min-height: 72px; }
+.youtube-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #000;
+}
+.youtube-player[hidden] { display: none; }
 @media (max-width: 520px) {
   main { margin: 28px auto; }
   section { padding: 22px; }
   .page-header { gap: 8px; }
+  .account-controls { align-items: flex-end; flex-direction: column; gap: 8px; }
   .theme-toggle { padding: 9px; }
 }

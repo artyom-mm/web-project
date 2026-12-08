@@ -1,6 +1,6 @@
 # Welcome and Suggestions
 
-A small FastAPI app with a welcome page, a chat window, and a suggestion form. Suggestions and the latest 100 chat messages are stored in `data/suggestions.json` and `data/chat_messages.json`.
+A small FastAPI app with a welcome page, YouTube link player, chat window, and suggestion form. The app requires login before showing the page features or accepting suggestion/chat API requests. Suggestions and the latest 100 chat messages are stored in `data/suggestions.json` and `data/chat_messages.json`.
 
 ## Run with Docker
 
@@ -10,7 +10,9 @@ From the project directory, start the app with:
 docker compose up --build
 ```
 
-Open [http://localhost:8000](http://localhost:8000). Backend Python changes restart the app automatically. Frontend changes are served from your local files; refresh the browser to see them. Chat messages refresh every three seconds. Stop it with `Ctrl+C`, or run `docker compose down`.
+Open [http://localhost:8000](http://localhost:8000). On first startup, the app creates `APP_PASSCODE` in `.env` with a random eight-letter passcode if it is missing or blank; open `.env` to get the passcode. Anyone with this shared passcode can log in using any username, so keep `.env` private. Backend Python changes restart the app automatically. Frontend changes are served from your local files; refresh the browser to see them. Chat messages refresh every three seconds. Stop it with `Ctrl+C`, or run `docker compose down`.
+
+The app also creates a private session-signing key in `.env`. For an HTTPS deployment, set `APP_COOKIE_SECURE=true`.
 
 The spinning Maxwell viewer is available at `/static/spinningcat.html` and is linked from the home page.
 

@@ -1,16 +1,47 @@
 import asyncio
+import hmac
 import json
+import os
 from pathlib import Path
+import secrets
+import string
+from collections.abc import Callable
 from threading import Lock
+from time import monotonic
 
 import backend.libs.sbxPromise as Promise
 
-from fastapi import FastAPI
+from dotenv import dotenv_values, set_key
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.middleware.sessions import SessionMiddleware
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+ENV_FILE = Path(os.environ.get("APP_ENV_FILE") or BASE_DIR / ".env")
+
+
+def load_or_create_setting(key: str, generate: Callable[[], str]) -> str:
+    file_values = dotenv_values(ENV_FILE) if ENV_FILE.is_file() else {}
+    value = os.environ.get(key, "").strip() or str(file_values.get(key) or "").strip()
+    if not value:
+        value = generate()
+        set_key(str(ENV_FILE), key, value, quote_mode="never")
+    return value
+
+
+PASSCODE = load_or_create_setting(
+    "APP_PASSCODE",
+    lambda: "".join(secrets.choice(string.ascii_letters) for _ in range(8)),
+)
+SESSION_SECRET = load_or_create_setting("APP_SESSION_SECRET", lambda: secrets.token_urlsafe(32))
+file_values = dotenv_values(ENV_FILE)
+COOKIE_SECURE = (
+    os.environ.get("APP_COOKIE_SECURE")
+    or str(file_values.get("APP_COOKIE_SECURE") or "")
+).lower() in {"1", "true", "yes", "on"}
+
 SUGGESTIONS_FILE = BASE_DIR / "data" / "suggestions.json"
 CHAT_MESSAGES_FILE = BASE_DIR / "data" / "chat_messages.json"
 SUGGESTIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -20,8 +51,17 @@ if not CHAT_MESSAGES_FILE.exists():
     CHAT_MESSAGES_FILE.write_text("[]\n", encoding="utf-8")
 suggestions_lock = Lock()
 chat_messages_lock = Lock()
+login_lock = Lock()
+login_failures: dict[str, tuple[int, float]] = {}
 
 app = FastAPI(title="Welcome")
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SESSION_SECRET,
+    max_age=60 * 60 * 24 * 7,
+    same_site="strict",
+    https_only=COOKIE_SECURE,
+)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "frontend"), name="static")
 app.mount("/assets", StaticFiles(directory=BASE_DIR / "assets"), name="assets")
 
@@ -29,23 +69,37 @@ app.mount("/assets", StaticFiles(directory=BASE_DIR / "assets"), name="assets")
 class SuggestionInput(BaseModel):
     model_config = {"str_strip_whitespace": True}
 
-    name: str = Field(min_length=1, max_length=100)
     suggestion: str = Field(min_length=1, max_length=2000)
 
 
-class Suggestion(SuggestionInput):
-    pass
+class Suggestion(BaseModel):
+    name: str
+    suggestion: str
 
 
 class ChatMessageInput(BaseModel):
     model_config = {"str_strip_whitespace": True}
 
-    name: str = Field(min_length=1, max_length=100)
     message: str = Field(min_length=1, max_length=1000)
 
 
-class ChatMessage(ChatMessageInput):
-    pass
+class ChatMessage(BaseModel):
+    name: str
+    message: str
+
+
+class LoginInput(BaseModel):
+    model_config = {"str_strip_whitespace": True}
+
+    username: str = Field(min_length=1, max_length=100)
+    passcode: str = Field(min_length=1, max_length=100)
+
+
+def get_current_username(request: Request) -> str:
+    username = request.session.get("username")
+    if not isinstance(username, str) or not username:
+        raise HTTPException(status_code=401, detail="Log in to continue.")
+    return username
 
 
 @app.get("/", include_in_schema=False)
@@ -53,8 +107,45 @@ def home() -> FileResponse:
     return FileResponse(BASE_DIR / "frontend" / "index.html")
 
 
+@app.get("/api/session")
+def get_session(request: Request) -> dict[str, str | None]:
+    username = request.session.get("username")
+    return {"username": username if isinstance(username, str) else None}
+
+
+@app.post("/api/login")
+def login(credentials: LoginInput, request: Request) -> dict[str, str]:
+    client_ip = request.client.host if request.client else "unknown"
+    now = monotonic()
+    with login_lock:
+        attempts = login_failures.get(client_ip)
+        if attempts is not None and attempts[1] > now and attempts[0] >= 5:
+            raise HTTPException(status_code=429, detail="Too many attempts. Try again in 15 minutes.")
+        if attempts is not None and attempts[1] <= now:
+            login_failures.pop(client_ip, None)
+
+    if not hmac.compare_digest(credentials.passcode.encode("utf-8"), PASSCODE.encode("utf-8")):
+        with login_lock:
+            attempts = login_failures.get(client_ip)
+            count = attempts[0] + 1 if attempts is not None and attempts[1] > now else 1
+            login_failures[client_ip] = (count, now + 15 * 60)
+        raise HTTPException(status_code=401, detail="Incorrect username or passcode.")
+
+    with login_lock:
+        login_failures.pop(client_ip, None)
+    request.session.clear()
+    request.session["username"] = credentials.username
+    return {"username": credentials.username}
+
+
+@app.post("/api/logout")
+def logout(request: Request) -> dict[str, bool]:
+    request.session.clear()
+    return {"logged_out": True}
+
+
 @app.get("/api/chat", response_model=list[ChatMessage])
-def list_chat_messages() -> list[ChatMessage]:
+def list_chat_messages(_: str = Depends(get_current_username)) -> list[ChatMessage]:
     with chat_messages_lock:
         with CHAT_MESSAGES_FILE.open(encoding="utf-8") as file:
             data = json.load(file)
@@ -62,8 +153,11 @@ def list_chat_messages() -> list[ChatMessage]:
 
 
 @app.post("/api/chat", response_model=ChatMessage, status_code=201)
-def create_chat_message(submission: ChatMessageInput) -> ChatMessage:
-    message = ChatMessage(**submission.model_dump())
+def create_chat_message(
+    submission: ChatMessageInput,
+    username: str = Depends(get_current_username),
+) -> ChatMessage:
+    message = ChatMessage(name=username, message=submission.message)
     with chat_messages_lock:
         with CHAT_MESSAGES_FILE.open(encoding="utf-8") as file:
             data = json.load(file)
@@ -76,7 +170,7 @@ def create_chat_message(submission: ChatMessageInput) -> ChatMessage:
 
 
 @app.post("/api/promise")
-async def create_promise() -> dict:
+async def create_promise(_: str = Depends(get_current_username)) -> dict:
     async def async_task() -> str:
         await Promise._resolve(asyncio.sleep(1))
         return "Promise resolved!"
@@ -87,7 +181,7 @@ async def create_promise() -> dict:
 
 
 @app.get("/api/suggestions", response_model=list[Suggestion])
-def list_suggestions() -> list[Suggestion]:
+def list_suggestions(_: str = Depends(get_current_username)) -> list[Suggestion]:
     with suggestions_lock:
         with SUGGESTIONS_FILE.open(encoding="utf-8") as file:
             data = json.load(file)
@@ -95,8 +189,11 @@ def list_suggestions() -> list[Suggestion]:
 
 
 @app.post("/api/suggestions", response_model=Suggestion, status_code=201)
-def create_suggestion(submission: SuggestionInput) -> Suggestion:
-    suggestion = Suggestion(**submission.model_dump())
+def create_suggestion(
+    submission: SuggestionInput,
+    username: str = Depends(get_current_username),
+) -> Suggestion:
+    suggestion = Suggestion(name=username, suggestion=submission.suggestion)
     with suggestions_lock:
         with SUGGESTIONS_FILE.open(encoding="utf-8") as file:
             data = json.load(file)
