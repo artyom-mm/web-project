@@ -14,6 +14,10 @@ Open [http://localhost:8000](http://localhost:8000). Backend Python changes rest
 
 The spinning Maxwell viewer is available at `/static/spinningcat.html` and is linked from the home page.
 
+## Site icon
+
+Add your SVG artwork to `assets/icon.svg` to set the browser tab icon on both pages. To use a different icon for a page, change that page's `rel="icon"` link to the SVG's path under `/assets`.
+
 ## Run locally
 
 ```sh
