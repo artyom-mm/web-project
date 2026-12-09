@@ -5,6 +5,7 @@ const chatForm = document.querySelector("#chat-form");
 const chatStatus = document.querySelector("#chat-status");
 const chatMessages = document.querySelector("#chat-messages");
 const themeToggle = document.querySelector("#theme-toggle");
+const themeStorageKey = "web-project-theme";
 const catPageButton = document.querySelector("#cat-page-button");
 const musicForm = document.querySelector("#music-form");
 const musicStatus = document.querySelector("#music-status");
@@ -18,8 +19,34 @@ const appContent = document.querySelector("#app-content");
 const currentUser = document.querySelector("#current-user");
 const logoutButton = document.querySelector("#logout-button");
 const loginButton = loginForm.querySelector("button");
+const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 let currentUsername = null;
 loginButton.disabled = true;
+
+function activateTab(selectedTab, moveFocus = false) {
+  for (const tab of tabs) {
+    const selected = tab === selectedTab;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+  }
+  if (moveFocus) selectedTab.focus();
+}
+
+for (const [index, tab] of tabs.entries()) {
+  tab.addEventListener("click", () => activateTab(tab));
+  tab.addEventListener("keydown", (event) => {
+    let nextIndex;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = tabs.length - 1;
+    else return;
+
+    event.preventDefault();
+    activateTab(tabs[nextIndex], true);
+  });
+}
 
 catPageButton.addEventListener("click", () => {
   window.location.href = "/static/spinningcat.html";
@@ -167,11 +194,18 @@ musicForm.addEventListener("submit", (event) => {
   musicStatus.textContent = "Video loaded. Playback availability depends on YouTube and the video owner.";
 });
 
-themeToggle.addEventListener("click", () => {
-  const isDark = document.documentElement.dataset.theme !== "dark";
+function setTheme(isDark) {
   document.documentElement.dataset.theme = isDark ? "dark" : "light";
   themeToggle.setAttribute("aria-pressed", String(isDark));
   themeToggle.textContent = isDark ? "Light mode" : "Dark mode";
+}
+
+setTheme(localStorage.getItem(themeStorageKey) === "dark");
+
+themeToggle.addEventListener("click", () => {
+  const isDark = document.documentElement.dataset.theme !== "dark";
+  setTheme(isDark);
+  localStorage.setItem(themeStorageKey, isDark ? "dark" : "light");
 });
 
 function renderSuggestions(suggestions) {
@@ -234,6 +268,22 @@ window.setInterval(() => {
     chatStatus.textContent = "Could not refresh chat messages.";
   });
 }, 3000);
+
+chatForm.elements.message.addEventListener("keydown", (event) => {
+  if (
+    event.key !== "Enter" ||
+    event.shiftKey ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.isComposing
+  ) {
+    return;
+  }
+
+  event.preventDefault();
+  chatForm.requestSubmit();
+});
 
 chatForm.addEventListener("submit", async (event) => {
   event.preventDefault();

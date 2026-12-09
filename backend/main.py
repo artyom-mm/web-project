@@ -36,11 +36,19 @@ def load_or_create_setting(key: str, generate: Callable[[], str]) -> str:
         set_key(str(ENV_FILE), key, value, quote_mode="never")
     return value
 
+def loadSetting(key: str) -> str:
+    file_values = dotenv_values(ENV_FILE) if ENV_FILE.is_file() else {}
+    value = os.environ.get(key, "").strip() or str(file_values.get(key) or "").strip()
+    if not value:
+        raise RuntimeError(f"Setting '{key}' is not set in environment variables or .env file.")
+    return value
+
 # Load or create settings
 PASSCODE = load_or_create_setting(
     "APP_PASSCODE",
     lambda: "".join(secrets.choice(string.ascii_letters) for _ in range(8)),
 )
+ADMIN_PASSCODE = loadSetting("APP_ADMIN_PASSCODE")
 SESSION_SECRET = load_or_create_setting("APP_SESSION_SECRET", lambda: secrets.token_urlsafe(32))
 file_values = dotenv_values(ENV_FILE)
 COOKIE_SECURE = (
@@ -125,6 +133,9 @@ def get_session(request: Request) -> dict[str, str | None]:
 def login(credentials: LoginInput, request: Request) -> dict[str, str]:
     client_ip = request.client.host if request.client else "unknown"
     now = monotonic()
+
+    passcode_to_check = ADMIN_PASSCODE if credentials.username == "admin" else PASSCODE
+
     with login_lock:
         attempts = login_failures.get(client_ip)
         if attempts is not None and attempts[1] > now and attempts[0] >= 5:
@@ -132,7 +143,7 @@ def login(credentials: LoginInput, request: Request) -> dict[str, str]:
         if attempts is not None and attempts[1] <= now:
             login_failures.pop(client_ip, None)
 
-    if not hmac.compare_digest(credentials.passcode.encode("utf-8"), PASSCODE.encode("utf-8")):
+    if not hmac.compare_digest(credentials.passcode.encode("utf-8"), passcode_to_check.encode("utf-8")):
         with login_lock:
             attempts = login_failures.get(client_ip)
             count = attempts[0] + 1 if attempts is not None and attempts[1] > now else 1
@@ -160,12 +171,56 @@ def list_chat_messages(_: str = Depends(get_current_username)) -> list[ChatMessa
     return [ChatMessage.model_validate(item) for item in data]
 
 
+def adminCommands(username:str,cmd:str) -> dict[str,bool | str]:
+    if username != "admin":
+        return {
+            "success": False,
+            "message": "Unauthorized: Only admin can execute commands."
+        }
+    try:
+        # result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=10)
+        # return result.stdout if result.returncode == 0 else f"Error: {result.stderr}"
+        if cmd == "clear_chat":
+            with chat_messages_lock:
+                with CHAT_MESSAGES_FILE.open("w", encoding="utf-8") as file:
+                    json.dump([], file, ensure_ascii=False, indent=2)
+                    file.write("\n")
+            return {
+                "success": True,
+                "message": "Chat messages cleared."
+            }
+        elif cmd == "clear_suggestions":
+            with suggestions_lock:
+                with SUGGESTIONS_FILE.open("w", encoding="utf-8") as file:
+                    json.dump([], file, ensure_ascii=False, indent=2)
+                    file.write("\n")
+            return {
+                "success": True,
+                "message": "Suggestions cleared."
+            }
+        else:
+            return {
+                "success": True,
+                "message": f"Executed command: {cmd}"
+            }  # Placeholder for actual command execution
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Exception occurred: {str(e)}"
+        }
+
 @app.post("/api/chat", response_model=ChatMessage, status_code=201)
 def create_chat_message(
     submission: ChatMessageInput,
     username: str = Depends(get_current_username),
 ) -> ChatMessage:
     message = ChatMessage(name=username, message=submission.message)
+    if message.message.startswith("/admin "):
+        command = message.message[len("/admin "):].strip()
+        adminResponse = adminCommands(username, command)
+        if not adminResponse["success"]:
+            raise HTTPException(status_code=403, detail=adminResponse["message"])
+        message.message = f"Admin command executed: {adminResponse['message']}"
     with chat_messages_lock:
         with CHAT_MESSAGES_FILE.open(encoding="utf-8") as file:
             data = json.load(file)
