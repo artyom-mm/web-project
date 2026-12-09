@@ -39,8 +39,9 @@ def load_or_create_setting(key: str, generate: Callable[[], str]) -> str:
 def loadSetting(key: str) -> str:
     file_values = dotenv_values(ENV_FILE) if ENV_FILE.is_file() else {}
     value = os.environ.get(key, "").strip() or str(file_values.get(key) or "").strip()
-    if not value:
-        raise RuntimeError(f"Setting '{key}' is not set in environment variables or .env file.")
+    # if not value:
+    #     return ""
+        #raise RuntimeError(f"Setting '{key}' is not set in environment variables or .env file.")
     return value
 
 # Load or create settings
@@ -49,7 +50,7 @@ PASSCODE = load_or_create_setting(
     lambda: "".join(secrets.choice(string.ascii_letters) for _ in range(8)),
 )
 ADMIN_PASSCODE = loadSetting("APP_ADMIN_PASSCODE")
-if not ADMIN_PASSCODE:
+if ADMIN_PASSCODE == "":
     ADMIN_PASSCODE = "admin"
 SESSION_SECRET = load_or_create_setting("APP_SESSION_SECRET", lambda: secrets.token_urlsafe(32))
 file_values = dotenv_values(ENV_FILE)
