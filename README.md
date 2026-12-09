@@ -16,6 +16,14 @@ The app also creates a private session-signing key in `.env`. For an HTTPS deplo
 
 The spinning Maxwell viewer is available at `/static/spinningcat.html` and is linked from the home page.
 
+**RECCOMMENDED**: Set an admin password in the .env, default for every application is set in the backend as:
+
+<div style="border:1px solid #ffffff; color:rgb(255,0,0); padding: 5px;">
+admin
+</div>
+
+-----
+
 ## Site icon
 
 Add your SVG artwork to `assets/icon.svg` to set the browser tab icon on both pages. To use a different icon for a page, change that page's `rel="icon"` link to the SVG's path under `/assets`.
@@ -32,7 +40,6 @@ uvicorn backend.main:app --reload
 Then open [http://localhost:8000](http://localhost:8000).
 
 For docs, open http://localhost:8000/docs/
-
 
 
 ## Credits

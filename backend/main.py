@@ -49,6 +49,8 @@ PASSCODE = load_or_create_setting(
     lambda: "".join(secrets.choice(string.ascii_letters) for _ in range(8)),
 )
 ADMIN_PASSCODE = loadSetting("APP_ADMIN_PASSCODE")
+if not ADMIN_PASSCODE:
+    ADMIN_PASSCODE = "admin"
 SESSION_SECRET = load_or_create_setting("APP_SESSION_SECRET", lambda: secrets.token_urlsafe(32))
 file_values = dotenv_values(ENV_FILE)
 COOKIE_SECURE = (
