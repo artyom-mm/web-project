@@ -1,0 +1,23 @@
+<section id="login-panel" aria-labelledby="login-heading">
+  <h1 id="login-heading">Log in</h1>
+  <p>Enter your name and the shared passcode to continue.</p>
+  <form id="login-form">
+    <label for="login-username">Name</label>
+    <input id="login-username" name="username" maxlength="100" autocomplete="username" required>
+
+    <label for="login-passcode">Shared passcode</label>
+    <div class="password-control">
+      <input id="login-passcode" name="passcode" type="password" autocomplete="current-password" required>
+      <button
+        id="toggle-passcode"
+        class="password-toggle"
+        type="button"
+        aria-controls="login-passcode"
+        aria-pressed="false"
+      >Show password</button>
+    </div>
+
+    <button type="submit">Log in</button>
+  </form>
+  <p id="login-status" role="status" aria-live="polite"></p>
+</section>

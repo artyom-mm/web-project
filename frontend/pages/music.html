@@ -1,0 +1,33 @@
+<section
+  id="music-panel"
+  class="tab-panel"
+  role="tabpanel"
+  aria-labelledby="music-tab"
+  tabindex="0"
+  hidden
+>
+  <h2 id="music-heading">Music finder &amp; player</h2>
+  <p>Paste a YouTube video link to play it here.</p>
+  <form id="music-form">
+    <label for="youtube-url">YouTube link</label>
+    <input
+      id="youtube-url"
+      name="videoUrl"
+      type="url"
+      placeholder="https://youtu.be/..."
+      autocomplete="url"
+      required
+    >
+    <button type="submit">Play video</button>
+  </form>
+  <p id="music-status" role="status" aria-live="polite"></p>
+  <iframe
+    id="youtube-player"
+    class="youtube-player"
+    title="YouTube music player"
+    allow="autoplay; encrypted-media; picture-in-picture; web-share"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allowfullscreen
+    hidden
+  ></iframe>
+</section>

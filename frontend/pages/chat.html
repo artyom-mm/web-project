@@ -1,0 +1,18 @@
+<section
+  id="chat-panel"
+  class="tab-panel"
+  role="tabpanel"
+  aria-labelledby="chat-tab"
+  tabindex="0"
+>
+  <h2 id="chat-heading">Chat</h2>
+  <div id="chat-messages" class="chat-messages" role="log" aria-live="polite">
+    <p>Loading messages…</p>
+  </div>
+  <form id="chat-form" class="chat-form">
+    <label for="chat-message">Message</label>
+    <textarea id="chat-message" name="message" maxlength="1000" required></textarea>
+    <button type="submit">Send</button>
+  </form>
+  <p id="chat-status" role="status" aria-live="polite"></p>
+</section>

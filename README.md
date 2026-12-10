@@ -16,6 +16,8 @@ The app also creates a private session-signing key in `.env`. For an HTTPS deplo
 
 The spinning Maxwell viewer is available at `/static/spinningcat.html` and is linked from the home page.
 
+The home page sections are maintained as separate HTML fragments in `frontend/pages/` and loaded into `frontend/index.html`.
+
 **RECCOMMENDED**: Set an admin password in the .env, default for every application is set in the backend as:
 
 <div style="border:1px solid #ffffff; color:rgb(255,0,0); padding: 5px;">

@@ -1,3 +1,20 @@
+async function loadSection(include) {
+  const response = await fetch(include.dataset.include);
+  if (!response.ok) throw new Error(`Could not load section: ${include.dataset.include}`);
+
+  const template = document.createElement("template");
+  template.innerHTML = await response.text();
+  const section = template.content.firstElementChild;
+  if (template.content.childElementCount !== 1 || section?.tagName !== "SECTION") {
+    throw new Error(`Section file must contain one section: ${include.dataset.include}`);
+  }
+  include.replaceWith(section);
+}
+
+await Promise.all(
+  Array.from(document.querySelectorAll("[data-include]"), loadSection)
+);
+
 const form = document.querySelector("#suggestion-form");
 const status = document.querySelector("#status");
 const suggestionsList = document.querySelector("#suggestions");
@@ -49,7 +66,7 @@ for (const [index, tab] of tabs.entries()) {
 }
 
 catPageButton.addEventListener("click", () => {
-  window.location.href = "/static/spinningcat.html";
+  window.location.href = "/static/cat/spinningcat.html";
 });
 
 function showLogin(message = "") {

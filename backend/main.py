@@ -8,7 +8,7 @@ import string
 from collections.abc import Callable
 from threading import Lock
 from time import monotonic
-#import subprocess
+import subprocess
 
 from dotenv import dotenv_values, set_key
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -192,6 +192,13 @@ def adminCommands(username:str,cmd:str) -> dict[str,bool | str]:
                 "success": True,
                 "message": "Chat messages cleared."
             }
+        elif cmd == "ping":
+            result = subprocess.run("ping -c 4 google.com", shell=True, capture_output=True, text=True, timeout=10)
+            return {
+                "success": True,
+                "message": "pong"
+            }
+
         elif cmd == "clear_suggestions":
             with suggestions_lock:
                 with SUGGESTIONS_FILE.open("w", encoding="utf-8") as file:
@@ -213,10 +220,7 @@ def adminCommands(username:str,cmd:str) -> dict[str,bool | str]:
         }
 
 @app.post("/api/chat", response_model=ChatMessage, status_code=201)
-def create_chat_message(
-    submission: ChatMessageInput,
-    username: str = Depends(get_current_username),
-) -> ChatMessage:
+def create_chat_message(submission: ChatMessageInput,username: str = Depends(get_current_username),) -> ChatMessage:
     message = ChatMessage(name=username, message=submission.message)
     if message.message.startswith("/admin "):
         command = message.message[len("/admin "):].strip()
@@ -255,10 +259,7 @@ def list_suggestions(_: str = Depends(get_current_username)) -> list[Suggestion]
 
 
 @app.post("/api/suggestions", response_model=Suggestion, status_code=201)
-def create_suggestion(
-    submission: SuggestionInput,
-    username: str = Depends(get_current_username),
-) -> Suggestion:
+def create_suggestion(submission: SuggestionInput,username: str = Depends(get_current_username),) -> Suggestion:
     suggestion = Suggestion(name=username, suggestion=submission.suggestion)
     with suggestions_lock:
         with SUGGESTIONS_FILE.open(encoding="utf-8") as file:

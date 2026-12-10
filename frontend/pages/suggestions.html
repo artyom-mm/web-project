@@ -1,0 +1,18 @@
+<section
+  id="suggestions-panel"
+  class="tab-panel"
+  role="tabpanel"
+  aria-labelledby="suggestions-tab"
+  tabindex="0"
+  hidden
+>
+  <h2 id="suggestion-heading">Suggestions</h2>
+  <form id="suggestion-form">
+    <label for="suggestion">Share a suggestion</label>
+    <textarea id="suggestion" name="suggestion" maxlength="2000" required></textarea>
+    <button type="submit" class="suggestion-submit">Submit suggestion</button>
+  </form>
+  <p id="status" role="status" aria-live="polite"></p>
+  <h3 id="recent-heading">Recent suggestions</h3>
+  <div id="suggestions"><p>Loading suggestions…</p></div>
+</section>
