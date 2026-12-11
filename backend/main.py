@@ -10,6 +10,9 @@ from threading import Lock
 from time import monotonic
 import subprocess
 
+# init module
+import backend.__init__ as init  # Ensure backend package is initialized
+
 from dotenv import dotenv_values, set_key
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
@@ -18,10 +21,12 @@ from pydantic import BaseModel, Field
 from starlette.middleware.sessions import SessionMiddleware
 
 if __name__ == "__main__":
+    init.init();
     raise RuntimeError("This module is not intended to be run directly. Use initSite.sh or a WSGI server like uvicorn or gunicorn.")
 
 # Custom libraries
 import backend.libs.sbxPromise as Promise
+import backend.libs.hashingLib as hashingLib
 
 # Constants and configuration
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -114,6 +119,8 @@ class LoginInput(BaseModel):
     passcode: str = Field(min_length=1, max_length=100)
 
 
+hashInstance = hashingLib.HashingLib()
+
 def get_current_username(request: Request) -> str:
     username = request.session.get("username")
     if not isinstance(username, str) or not username:
@@ -138,6 +145,9 @@ def login(credentials: LoginInput, request: Request) -> dict[str, str]:
     now = monotonic()
 
     passcode_to_check = ADMIN_PASSCODE if credentials.username == "admin" else PASSCODE
+    hashedPasscodeToCheck = hashInstance.passwordHash(passcode_to_check, salt=None, sha512=True)
+    hashedInputPasscode = hashInstance.passwordHash(credentials.passcode, salt=None, sha512=True)
+
 
     with login_lock:
         attempts = login_failures.get(client_ip)
@@ -146,7 +156,7 @@ def login(credentials: LoginInput, request: Request) -> dict[str, str]:
         if attempts is not None and attempts[1] <= now:
             login_failures.pop(client_ip, None)
 
-    if not hmac.compare_digest(credentials.passcode.encode("utf-8"), passcode_to_check.encode("utf-8")):
+    if not hmac.compare_digest(hashedInputPasscode, hashedPasscodeToCheck):
         with login_lock:
             attempts = login_failures.get(client_ip)
             count = attempts[0] + 1 if attempts is not None and attempts[1] > now else 1
