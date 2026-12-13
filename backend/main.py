@@ -249,6 +249,10 @@ def create_chat_message(submission: ChatMessageInput,username: str = Depends(get
     return message
 
 
+@app.put("/api/chat", response_model=ChatMessage)
+def updateChat():
+    return {"name": "system", "message": "Update chat endpoint is not implemented yet."}
+
 @app.post("/api/promise")
 async def create_promise(_: str = Depends(get_current_username)) -> dict:
     async def async_task() -> str:
